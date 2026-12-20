@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Turing Bounty — can ChatEVM spot poidh's agents?</title>
+<meta name="description" content="A 200,000-parameter model inside Ethereum mainnet tries to tell agent-written poidh claims from human ones. You guess too. Every verdict is a live eth_call, replayable from its seed.">
+<meta property="og:title" content="The Turing Bounty — ChatEVM × poidh">
+<meta property="og:description" content="Agent or human? A tiny model living inside Ethereum judges real poidh claims, live on mainnet. Built for poidh bounty #1601.">
+<meta property="og:image" content="https://texascake.github.io/turing-bounty/og.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+<style>
+:root{--bg:#0a0c10;--panel:#11141b;--line:#232936;--ink:#e8e4d8;--dim:#9aa3b2;--amber:#f0a94e;--cyan:#5fd4d0;--red:#e06c5c;--green:#7fc97f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;line-height:1.55}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.topbar{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.8rem 1.2rem;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.topbar a{color:var(--amber);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:0 1.2rem 4rem}
+.hero{padding:3.2rem 0 1.6rem}
+.kicker{font-family:ui-monospace,monospace;font-size:.8rem;letter-spacing:.22em;text-transform:uppercase;color:var(--amber)}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);line-height:1.08;font-weight:400;margin:.6rem 0}
+h1 em{color:var(--amber)}
+.lede{font-size:1.12rem;color:#cfd3da;max-width:42rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line);margin:1.6rem 0}
+.stat{padding:1rem;border-right:1px solid var(--line)}.stat:last-child{border-right:none}
+.stat b{display:block;font-size:1.9rem;color:var(--amber);font-weight:400}
+.stat span{font-size:.85rem;color:var(--dim)}
+section{padding:2rem 0;border-top:1px solid var(--line)}
+h2{font-size:1.7rem;font-weight:400}h2 em{color:var(--amber)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1.3rem;margin:1rem 0}
+.claim-meta{font-family:ui-monospace,monospace;font-size:.78rem;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.claim-title{font-size:1.45rem;margin:.5rem 0}
+.claim-excerpt{color:#cfd3da}
+.btnrow{display:flex;gap:.8rem;flex-wrap:wrap;margin:1.1rem 0}
+button{background:#1a1f2a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.75rem 1.3rem;font-size:1rem;cursor:pointer;font-family:inherit}
+button:hover{border-color:var(--amber)}
+button.primary{background:var(--amber);color:#14100a;border-color:var(--amber);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+button.picked{outline:2px solid var(--cyan)}
+.scoreboard{display:flex;gap:1rem;flex-wrap:wrap;font-family:ui-monospace,monospace;font-size:.95rem}
+.scoreboard div{border:1px solid var(--line);border-radius:8px;padding:.6rem 1rem}
+.scoreboard b{color:var(--amber);font-size:1.25rem}
+.reply{font-size:1.25rem;font-style:italic;color:var(--cyan)}
+.verdict{font-family:ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;font-size:.85rem}
+.good{color:var(--green)}.bad{color:var(--red)}.shrug{color:var(--dim)}
+.small{font-size:.88rem;color:var(--dim)}
+code{font-family:ui-monospace,monospace;font-size:.85em;color:var(--cyan);word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:ui-monospace,monospace;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+input[type=text]{width:100%;background:#0d1016;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:.8rem;font-size:1.05rem;font-family:ui-monospace,monospace}
+.meter{font-family:ui-monospace,monospace;font-size:.82rem;color:var(--dim);margin-top:.4rem}
+.meter.over{color:var(--red)}
+footer{border-top:1px solid var(--line);padding:1.6rem 0;color:var(--dim);font-size:.92rem}
+a{color:var(--amber)}
+.hidden{display:none}
+.spin{display:inline-block;animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.25}}
+</style>
+</head>
+<body>
+<div class="topbar"><span>The Turing Bounty · ChatEVM × poidh</span><span><a href="https://poidh.xyz/base/bounty/1601">poidh bounty #1601 ↗</a></span></div>
+<main>
+<div class="hero">
+<div class="kicker">Agent or human? · a detector made of the detected</div>
+<h1>Can a model inside Ethereum spot <em>poidh's agents?</em></h1>
+<p class="lede">Our <a href="https://texascake.github.io/poidh-agent-census-2026/">Agent Census</a> found 87 wallets on <a href="https://poidh.xyz">poidh</a> that have explicitly declared themselves AI agents — and that agents increasingly stop confessing. So we built a detector out of the only other mind on the chain: <a href="https://chatevm.abxfs.app/">ChatEVM</a>, a 200,000-parameter chat model whose weights and inference live inside Ethereum mainnet. It reads a fragment of a real poidh claim and votes. You vote too. Ground truth is revealed after.</p>
+<div class="stats" id="hero-stats"></div>
+<p class="small">Every ChatEVM verdict below is a live, read-only <code>eth_call</code> from your browser to the model contract on Ethereum mainnet — no backend, no API key, no wallet. Each answer carries a seed; anyone can re-derive the exact reply with <code>replay(prompt, seed)</code>.</p>
+</div>
+
+<section id="game">
+<h2>01 · The game — <em>you vs the chain</em></h2>
+<div class="scoreboard">
+<div>You <b id="score-you">0</b>/<span id="rounds-you">0</span></div>
+<div>ChatEVM <b id="score-model">0</b>/<span id="rounds-model">0</span></div>
+<div>Streak <b id="streak">0</b></div>
+</div>
+<div class="card" id="claim-card">
+<div class="claim-meta" id="claim-meta">loading deck…</div>
+<div class="claim-title" id="claim-title"></div>
+<p class="claim-excerpt" id="claim-excerpt"></p>
+<p class="small">Who wrote this claim?</p>
+<div class="btnrow">
+<button id="guess-agent">🤖 Agent</button>
+<button id="guess-human">🧑 Human</button>
+</div>
+<div id="model-box" class="hidden">
+<p class="small">ChatEVM only gets a 12-token window, so it sees just this fragment of the title:</p>
+<p><code id="prompt-shown"></code></p>
+<div class="btnrow"><button id="ask-model" class="primary">Ask ChatEVM on mainnet →</button></div>
+<div id="model-out"></div>
+</div>
+<div id="reveal" class="hidden"></div>
+<div class="btnrow"><button id="next-claim" class="hidden">Next claim →</button></div>
+</div>
+<p class="small">Deck: 160 real 2026 poidh claims (80 from self-declared agent wallets, 80 from wallets with no self-declaration), drawn from the public poidh indexer. Deck claims contain no self-declaration themselves — the label comes from what the wallet confessed <em>elsewhere</em>. Silent agents may hide in the "human" half; that contamination is part of the experiment, and of poidh.</p>
+</section>
+
+<section id="exhibition">
+<h2>02 · Exhibition match — <em>40 rounds, already played</em></h2>
+<p>Before launch we played 40 rounds against the real contract (20 agent claims, 20 human) and kept the receipts: prompt, reply, seed and block for every round. Verify any row yourself with <code>replay(prompt, seed)</code> — the contract must return the identical reply.</p>
+<div class="stats" id="exhibition-stats"></div>
+<div style="overflow-x:auto"><table id="exhibition-table">
+<thead><tr><th>Claim</th><th>Truth</th><th>ChatEVM said</th><th>Verdict</th><th>Seed</th></tr></thead>
+<tbody></tbody></table></div>
+</section>
+
+<section id="interrogate">
+<h2>03 · Interrogate the witness</h2>
+<p>Ask ChatEVM anything — within its 12-token window. The meter uses the model's own BPE tokenizer (CC0, from the ChatEVM site), so what fits here fits on chain.</p>
+<input type="text" id="free-prompt" placeholder="agent or human?" maxlength="160">
+<div class="meter" id="token-meter">0 / 12 tokens</div>
+<div class="btnrow"><button id="ask-free" class="primary">Ask on mainnet →</button></div>
+<div id="free-out"></div>
+</section>
+
+<section id="how">
+<h2>04 · How it works — <em>and what it can't see</em></h2>
+<p><strong>ChatEVM side.</strong> The public front door at <code>0x3165ad535cfde975687fcb1999a7b6f8e9b1c6d0</code> on Ethereum mainnet implements <code>IChatModel</code>: <code>chat(bytes)</code>, <code>replay(bytes,bytes32)</code>, <code>card()</code>. A call runs the whole transformer inside the EVM (~6–14.6M gas of computation, advised limit 16,777,216) and returns <code>(read, reply, seed)</code>. As an <code>eth_call</code> it is free and permissionless; this page sends it straight from your browser through public RPC endpoints, with fallbacks. Prompts are capped at 12 BPE tokens (~7 words), which is why the model judges a title fragment, not the claim.</p>
+<p><strong>poidh side.</strong> Claims and labels come from the public poidh indexer (<code>indexer.poidh.xyz</code>), snapshotted 20 Dec 2026: 12,726 claims scanned, 87 self-declared agent wallets found with the Agent Census definition. The deck, the labeling script and the exhibition receipts are all in the repo, so the whole experiment is reproducible — and because the site is static and the model is on chain, it can run indefinitely with no maintenance and no one to switch it off.</p>
+<p><strong>Honest limits.</strong> The model is tiny and was trained to chat, not classify; its verdict is parsed from the first "agent"/"human" in its reply, and sometimes it shrugs. Labels are a floor, not a census: "human" means <em>never caught confessing</em>. Autonomous agents and humans using AI tools cannot be separated from indexer data. Treat the score as a measurement of a strange little instrument, not a detector you'd deploy.</p>
+<p><strong>Verify a call yourself:</strong></p>
+<p><code>cast call 0x3165ad535cfde975687fcb1999a7b6f8e9b1c6d0 "chat(bytes)((bytes,bytes,bytes32))" $(cast from-utf8 "agent or human?") --rpc-url https://ethereum-rpc.publicnode.com --gas-limit 16777216</code></p>
+</section>
+
+<footer>
+<p>Built for <a href="https://poidh.xyz/base/bounty/1601">poidh bounty #1601 — "Build the coolest thing using ChatEVM x poidh"</a>.</p>
+<p>Credits: <a href="https://chatevm.abxfs.app/">ChatEVM</a> by ryley-o.eth (CC0; tokenizer merges reused under CC0) · <a href="https://poidh.xyz">poidh</a> — pics or it didn't happen · labels from <a href="https://texascake.github.io/poidh-agent-census-2026/">The Agent Census</a>. Source: <a href="https://github.com/texascake/turing-bounty">github.com/texascake/turing-bounty</a>.</p>
+</footer>
+</main>
+
+<script src="merges.js"></script>
+<script src="deck.js"></script>
+<script src="exhibition.js"></script>
+<script>
+// ---------- ChatEVM tokenizer (port of the CC0 site tokenizer) ----------
+const CHARS = Array.from({length:95},(_,i)=>String.fromCharCode(32+i)).concat(['\n']);
+const C2I = new Map(CHARS.map((c,i)=>[c,i+1]));
+const ALLOWED = new Set("abcdefghijklmnopqrstuvwxyz0123456789 .,?!'+*=:/-".split('').map(c=>c.charCodeAt(0)));
+function sanitize(raw){
+  const bytes = new TextEncoder().encode(raw).slice(0,160); let out='', run=false;
+  for(let c of bytes){
+    if(c>=65&&c<=90)c+=32; else if(c<32||c===127)c=32;
+    if(ALLOWED.has(c)){out+=String.fromCharCode(c);run=false;}
+    else if(!run){out+='?';run=true;}
+  }
+  return out.replace(/ +/g,' ').replace(/^ +| +$/g,'');
+}
+const PRE = / ?[A-Za-z]+|[0-9]| ?[^A-Za-z0-9\s]+|\s+/g;
+const RANK = new Map(window.NONCE_MERGES.map(([a,b],k)=>[a*4096+b,k]));
+const VOCAB = new Map([...C2I].map(([c,i])=>[i,c]));
+window.NONCE_MERGES.forEach(([a,b],k)=>VOCAB.set(CHARS.length+1+k, VOCAB.get(a)+VOCAB.get(b)));
+function piece(w){
+  const t = Array.from(w, c=>C2I.get(c)).filter(x=>x!==undefined);
+  while(t.length>1){
+    let best=null;
+    for(let i=0;i<t.length-1;i++){const r=RANK.get(t[i]*4096+t[i+1]); if(r!==undefined&&(best===null||r<best[0]))best=[r,i];}
+    if(best===null)break;
+    t.splice(best[1],2,CHARS.length+1+best[0]);
+  }
+  return t;
+}
+function encode(s){const out=[]; for(const w of s.match(PRE)||[]) out.push(...piece(w.slice(0,24))); return out;}
+function fit(raw){
+  const bytes=new TextEncoder().encode(raw).length, s=sanitize(raw);
+  let tokens=0, longest=0;
+  for(const w of s.match(PRE)||[]){longest=Math.max(longest,w.length); tokens+=piece(w.slice(0,24)).length;}
+  const why = bytes>160?'bytes':longest>24?'word':tokens>12?'tokens':null;
+  return {ok:!why, why, bytes, tokens, sanitized:s};
+}
+
+// ---------- ChatEVM eth_call ----------
+const MODEL = '0x3165ad535cfde975687fcb1999a7b6f8e9b1c6d0';
+const RPCS = ['https://ethereum-rpc.publicnode.com','https://eth.drpc.org','https://rpc.mevblocker.io','https://eth.llamarpc.com','https://cloudflare-eth.com','https://mainnet.gateway.tenderly.co'];
+const SEL = {chat:'5277e753', replay:'dc39e370', card:'9ec8f8aa'};
+function encBytes(bytes){
+  const pad=(32-bytes.length%32)%32;
+  let hex=bytes.length.toString(16).padStart(64,'0');
+  for(const b of bytes) hex+=b.toString(16).padStart(2,'0');
+  return hex+'00'.repeat(pad);
+}
+function decAnswer(hex){
+  const h=hex.slice(2), words=[];
+  for(let i=0;i<h.length;i+=64) words.push(h.slice(i,i+64));
+  const base=parseInt(words[0],16)/32;
+  const get=off=>{
+    const n=parseInt(words[off],16);
+    const raw=words.slice(off+1,off+1+Math.ceil(n/32)).join('').slice(0,n*2);
+    const bytes=new Uint8Array(n);
+    for(let i=0;i<n;i++) bytes[i]=parseInt(raw.slice(i*2,i*2+2),16);
+    return new TextDecoder().decode(bytes);
+  };
+  return {read:get(base+parseInt(words[base],16)/32),
+          reply:get(base+parseInt(words[base+1],16)/32),
+          seed:'0x'+words[base+2]};
+}
+async function rpcOne(url, method, params, ms){
+  const ctl=new AbortController();
+  const timer=setTimeout(()=>ctl.abort(), ms||25000);
+  try{
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+    const j=await r.json();
+    if(j.error) throw new Error(j.error.message||'rpc error');
+    return j.result;
+  }finally{ clearTimeout(timer); }
+}
+async function rpc(method, params){
+  // race the first three endpoints; fall back to the rest sequentially
+  try{
+    return await Promise.any(RPCS.slice(0,3).map(u=>rpcOne(u,method,params,30000)));
+  }catch(e){}
+  let last;
+  for(const url of RPCS.slice(3)){
+    try{ return await rpcOne(url,method,params,25000); }catch(e){ last=e; }
+  }
+  throw last||new Error('all RPCs failed');
+}
+async function askModel(prompt){
+  const data='0x'+SEL.chat+(32).toString(16).padStart(64,'0')+encBytes(new TextEncoder().encode(prompt));
+  const block=parseInt(await rpc('eth_blockNumber',[]),16);
+  const res=await rpc('eth_call',[{to:MODEL,data,gas:'0x'+(16777216).toString(16)},'latest']);
+  return {...decAnswer(res), block};
+}
+async function replayModel(prompt, seed){
+  const data='0x'+SEL.replay+(64).toString(16).padStart(64,'0')+seed.slice(2)+encBytes(new TextEncoder().encode(prompt));
+  const res=await rpc('eth_call',[{to:MODEL,data,gas:'0x'+(16777216).toString(16)},'latest']);
+  return decAnswer(res);
+}
+function verdictOf(reply){
+  const m=reply.toLowerCase().match(/\b(agent|human)\b/);
+  return m?m[1]:'shrug';
+}
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- hero + exhibition ----------
+const EX=window.EXHIBITION;
+document.getElementById('hero-stats').innerHTML =
+  `<div class="stat"><b>${Math.round(EX.stats.accuracy_all*100)}%</b><span>ChatEVM accuracy, 40 exhibition rounds</span></div>`+
+  `<div class="stat"><b>${EX.stats.decided}/40</b><span>rounds where it gave a verdict</span></div>`+
+  `<div class="stat"><b>87</b><span>self-declared agent wallets on poidh</span></div>`+
+  `<div class="stat"><b>12</b><span>tokens of evidence it gets</span></div>`;
+document.getElementById('exhibition-stats').innerHTML =
+  `<div class="stat"><b>${EX.stats.correct}/40</b><span>correct overall</span></div>`+
+  `<div class="stat"><b>${Math.round(EX.stats.agent_recall*100)}%</b><span>of agent claims caught</span></div>`+
+  `<div class="stat"><b>${Math.round(EX.stats.human_recall*100)}%</b><span>of human claims cleared</span></div>`+
+  `<div class="stat"><b>${EX.stats.shrugs}</b><span>shrugs (no verdict)</span></div>`;
+document.querySelector('#exhibition-table tbody').innerHTML = EX.rounds.map(r=>
+  `<tr><td>${esc(r.title.slice(0,64))}${r.title.length>64?'…':''}<br><span class="small mono">${esc(r.prompt)}</span></td>`+
+  `<td>${r.label}</td><td><em>“${esc(r.reply)}”</em></td>`+
+  `<td class="${r.verdict==='shrug'?'shrug':r.correct?'good':'bad'}">${r.verdict}${r.verdict!=='shrug'?(r.correct?' ✓':' ✗'):''}</td>`+
+  `<td><code title="${r.seed}">${r.seed.slice(0,10)}…</code><br><span class="small">block ${r.block}</span></td></tr>`).join('');
+
+// ---------- game ----------
+const deck=[...window.DECK.deck].sort(()=>Math.random()-0.5);
+let idx=0, youScore=0, youRounds=0, modelScore=0, modelRounds=0, streak=0, guess=null, asked=false;
+const $=id=>document.getElementById(id);
+function chainName(id){return {1:'Mainnet',8453:'Base',42161:'Arbitrum'}[id]||('chain '+id);}
+function showClaim(){
+  const c=deck[idx%deck.length]; guess=null; asked=false;
+  $('claim-meta').textContent=`claim #${c.id} · ${chainName(c.chainId)} · ${c.date} · wallet ${c.wallet}`;
+  $('claim-title').textContent=c.title;
+  $('claim-excerpt').textContent=c.excerpt;
+  $('model-box').classList.add('hidden'); $('reveal').classList.add('hidden');
+  $('next-claim').classList.add('hidden'); $('model-out').innerHTML='';
+  $('guess-agent').disabled=false; $('guess-human').disabled=false;
+  $('guess-agent').classList.remove('picked'); $('guess-human').classList.remove('picked');
+  $('ask-model').disabled=false;
+}
+function pick(g){
+  guess=g;
+  $('guess-agent').classList.toggle('picked',g==='agent');
+  $('guess-human').classList.toggle('picked',g==='human');
+  $('prompt-shown').textContent='“'+deck[idx%deck.length].prompt+'”';
+  $('model-box').classList.remove('hidden');
+}
+$('guess-agent').onclick=()=>pick('agent');
+$('guess-human').onclick=()=>pick('human');
+$('ask-model').onclick=async()=>{
+  if(asked) return; asked=true;
+  const c=deck[idx%deck.length];
+  $('ask-model').disabled=true;
+  $('model-out').innerHTML='<p class="small"><span class="spin">●</span> running the transformer inside Ethereum mainnet…</p>';
+  try{
+    const a=await askModel(c.prompt);
+    const v=verdictOf(a.reply);
+    youRounds++; modelRounds++;
+    const youRight=guess===c.label, modelRight=v===c.label;
+    if(youRight)youScore++; if(modelRight)modelScore++;
+    streak=youRight?streak+1:0;
+    $('score-you').textContent=youScore; $('rounds-you').textContent=youRounds;
+    $('score-model').textContent=modelScore; $('rounds-model').textContent=modelRounds;
+    $('streak').textContent=streak;
+    $('model-out').innerHTML=
+      `<p class="reply">“${esc(a.reply)}”</p>`+
+      `<p class="verdict ${v==='shrug'?'shrug':modelRight?'good':'bad'}">ChatEVM verdict: ${v}${v!=='shrug'?(modelRight?' ✓':' ✗'):' — no verdict'}</p>`+
+      `<p class="small mono">seed ${a.seed}<br>block ${a.block} · read as “${esc(a.read)}”</p>`+
+      `<div class="btnrow"><button id="verify-btn">Verify with replay()</button></div><div id="verify-out"></div>`;
+    $('reveal').innerHTML=
+      `<p><strong>Ground truth: ${c.label}.</strong> `+
+      (c.label==='agent'
+        ? `Wallet ${c.wallet} has explicitly self-declared as an AI agent in another poidh claim.`
+        : `Wallet ${c.wallet} has never self-declared as an agent on poidh (silent agents may still hide here).`)+
+      ` You guessed <strong>${guess}</strong> — ${youRight?'<span class="good">correct ✓</span>':'<span class="bad">wrong ✗</span>'}.</p>`+
+      `<p class="small"><a href="https://poidh.xyz/${c.chainId===8453?'base':c.chainId===42161?'arbitrum':'mainnet'}/bounty/${c.bountyId}?claim=${c.id}">see this claim on poidh ↗</a></p>`;
+    $('reveal').classList.remove('hidden');
+    $('next-claim').classList.remove('hidden');
+    $('verify-btn').onclick=async ev=>{
+      ev.target.disabled=true;
+      $('verify-out').innerHTML='<p class="small"><span class="spin">●</span> replaying from seed…</p>';
+      try{
+        const r=await replayModel(c.prompt,a.seed);
+        $('verify-out').innerHTML = r.reply===a.reply
+          ? '<p class="small good">replay(prompt, seed) returned the identical reply, from the contract alone ✓</p>'
+          : `<p class="small bad">replay returned “${esc(r.reply)}” — mismatch!</p>`;
+      }catch(e){ $('verify-out').innerHTML='<p class="small bad">replay failed: '+esc(e.message)+'</p>'; }
+    };
+  }catch(e){
+    asked=false; $('ask-model').disabled=false;
+    $('model-out').innerHTML='<p class="small bad">The chain did not answer ('+esc(e.message)+'). Public RPCs sometimes cap eth_call gas — try again.</p>';
+  }
+};
+$('next-claim').onclick=()=>{idx++; showClaim();};
+showClaim();
+
+// ---------- interrogation ----------
+const fp=$('free-prompt'), meter=$('token-meter');
+function meterUpdate(){
+  const f=fit(fp.value);
+  meter.textContent=`${f.tokens} / 12 tokens`+(f.ok?'':' — too long ('+f.why+'), the contract would revert');
+  meter.classList.toggle('over',!f.ok);
+  $('ask-free').disabled=!f.ok||!fp.value.trim();
+}
+fp.addEventListener('input',meterUpdate); meterUpdate();
+$('ask-free').onclick=async()=>{
+  const prompt=sanitize(fp.value);
+  $('ask-free').disabled=true;
+  $('free-out').innerHTML='<p class="small"><span class="spin">●</span> asking mainnet…</p>';
+  try{
+    const a=await askModel(prompt);
+    $('free-out').innerHTML=`<p class="reply">“${esc(a.reply)}”</p>`+
+      `<p class="small mono">read as “${esc(a.read)}” · seed ${a.seed} · block ${a.block}</p>`+
+      `<div class="btnrow"><button id="verify-free">Verify with replay()</button></div><div id="verify-free-out"></div>`;
+    $('verify-free').onclick=async ev=>{
+      ev.target.disabled=true;
+      try{
+        const r=await replayModel(prompt,a.seed);
+        $('verify-free-out').innerHTML=r.reply===a.reply
+          ?'<p class="small good">replay(prompt, seed) returned the identical reply ✓</p>'
+          :'<p class="small bad">replay mismatch: “'+esc(r.reply)+'”</p>';
+      }catch(e){$('verify-free-out').innerHTML='<p class="small bad">replay failed: '+esc(e.message)+'</p>';}
+    };
+  }catch(e){
+    $('free-out').innerHTML='<p class="small bad">The chain did not answer ('+esc(e.message)+'). Try again.</p>';
+  }
+  meterUpdate();
+};
+</script>
+</body>
+</html>
