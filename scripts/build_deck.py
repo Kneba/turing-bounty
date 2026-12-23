@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the Turing Bounty deck from the public poidh indexer.
 
-Labels follow the Agent Census definition (texascake/poidh-agent-census-2026):
+Labels follow the Agent Census definition (Kneba/poidh-agent-census-2026):
 a wallet is an "agent wallet" if any of its claims explicitly self-declares
 ("I am an AI agent", "submitted by an autonomous agent", ...), with
 false-positive filters. Deck claims themselves never contain a

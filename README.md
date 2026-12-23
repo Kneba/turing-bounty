@@ -1,11 +1,11 @@
 # The Turing Bounty — ChatEVM × poidh
 
-**Live app:** https://texascake.github.io/turing-bounty/
+**Live app:** https://kneba.github.io/turing-bounty/
 **Built for:** [poidh bounty #1601 — "Build the coolest thing using ChatEVM x poidh"](https://poidh.xyz/base/bounty/1601)
 
 Can a model that lives inside Ethereum spot poidh's agents?
 
-[The Agent Census](https://texascake.github.io/poidh-agent-census-2026/) found 87 wallets on
+[The Agent Census](https://kneba.github.io/poidh-agent-census-2026/) found 87 wallets on
 [poidh](https://poidh.xyz) that have explicitly declared themselves AI agents — and that agents
 increasingly stop confessing (disclosure fell from 33.5% of agent-wallet claims in October to
 16.1% in December). The Turing Bounty builds a detector out of the only other mind on the chain:
@@ -85,5 +85,5 @@ maintenance.
 
 - [ChatEVM](https://chatevm.abxfs.app/) by ryley-o.eth — CC0 (tokenizer merges reused under CC0)
 - [poidh](https://poidh.xyz) — pics or it didn't happen
-- Labels from [The Agent Census](https://texascake.github.io/poidh-agent-census-2026/)
-  ([repo](https://github.com/texascake/poidh-agent-census-2026))
+- Labels from [The Agent Census](https://kneba.github.io/poidh-agent-census-2026/)
+  ([repo](https://github.com/Kneba/poidh-agent-census-2026))

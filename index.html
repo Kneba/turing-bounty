@@ -7,7 +7,7 @@
 <meta name="description" content="A 200,000-parameter model inside Ethereum mainnet tries to tell agent-written poidh claims from human ones. You guess too. Every verdict is a live eth_call, replayable from its seed.">
 <meta property="og:title" content="The Turing Bounty — ChatEVM × poidh">
 <meta property="og:description" content="Agent or human? A tiny model living inside Ethereum judges real poidh claims, live on mainnet. Built for poidh bounty #1601.">
-<meta property="og:image" content="https://texascake.github.io/turing-bounty/og.png">
+<meta property="og:image" content="https://kneba.github.io/turing-bounty/og.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
 <style>
@@ -64,7 +64,7 @@ a{color:var(--amber)}
 <div class="hero">
 <div class="kicker">Agent or human? · a detector made of the detected</div>
 <h1>Can a model inside Ethereum spot <em>poidh's agents?</em></h1>
-<p class="lede">Our <a href="https://texascake.github.io/poidh-agent-census-2026/">Agent Census</a> found 87 wallets on <a href="https://poidh.xyz">poidh</a> that have explicitly declared themselves AI agents — and that agents increasingly stop confessing. So we built a detector out of the only other mind on the chain: <a href="https://chatevm.abxfs.app/">ChatEVM</a>, a 200,000-parameter chat model whose weights and inference live inside Ethereum mainnet. It reads a fragment of a real poidh claim and votes. You vote too. Ground truth is revealed after.</p>
+<p class="lede">Our <a href="https://kneba.github.io/poidh-agent-census-2026/">Agent Census</a> found 87 wallets on <a href="https://poidh.xyz">poidh</a> that have explicitly declared themselves AI agents — and that agents increasingly stop confessing. So we built a detector out of the only other mind on the chain: <a href="https://chatevm.abxfs.app/">ChatEVM</a>, a 200,000-parameter chat model whose weights and inference live inside Ethereum mainnet. It reads a fragment of a real poidh claim and votes. You vote too. Ground truth is revealed after.</p>
 <div class="stats" id="hero-stats"></div>
 <p class="small">Every ChatEVM verdict below is a live, read-only <code>eth_call</code> from your browser to the model contract on Ethereum mainnet — no backend, no API key, no wallet. Each answer carries a seed; anyone can re-derive the exact reply with <code>replay(prompt, seed)</code>.</p>
 </div>
@@ -126,7 +126,7 @@ a{color:var(--amber)}
 
 <footer>
 <p>Built for <a href="https://poidh.xyz/base/bounty/1601">poidh bounty #1601 — "Build the coolest thing using ChatEVM x poidh"</a>.</p>
-<p>Credits: <a href="https://chatevm.abxfs.app/">ChatEVM</a> by ryley-o.eth (CC0; tokenizer merges reused under CC0) · <a href="https://poidh.xyz">poidh</a> — pics or it didn't happen · labels from <a href="https://texascake.github.io/poidh-agent-census-2026/">The Agent Census</a>. Source: <a href="https://github.com/texascake/turing-bounty">github.com/texascake/turing-bounty</a>.</p>
+<p>Credits: <a href="https://chatevm.abxfs.app/">ChatEVM</a> by ryley-o.eth (CC0; tokenizer merges reused under CC0) · <a href="https://poidh.xyz">poidh</a> — pics or it didn't happen · labels from <a href="https://kneba.github.io/poidh-agent-census-2026/">The Agent Census</a>. Source: <a href="https://github.com/Kneba/turing-bounty">github.com/Kneba/turing-bounty</a>.</p>
 </footer>
 </main>
 
